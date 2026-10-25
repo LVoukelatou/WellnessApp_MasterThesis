@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class GroundingTechniqueScreen extends StatefulWidget {
-  const GroundingTechniqueScreen({Key? key}) : super(key: key);
+  const GroundingTechniqueScreen({super.key});
 
   @override
   State<GroundingTechniqueScreen> createState() =>

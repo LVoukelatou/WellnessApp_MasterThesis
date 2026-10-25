@@ -70,39 +70,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         );
       }
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text('Σφάλμα: $e')));
+      }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
-  }
-
-  Widget _slider(
-    String label,
-    double value,
-    double min,
-    double max,
-    String unit,
-    ValueChanged<double> onChanged,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          '$label: ${value.round()} $unit',
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
-        Slider(
-          value: value,
-          min: min,
-          max: max,
-          onChanged: onChanged,
-          activeColor: const Color.fromARGB(255, 25, 96, 25),
-        ),
-      ],
-    );
   }
 
   @override
@@ -163,7 +138,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
               // Πρόταση στον χρήστη για τον στόχο βημάτων ανάλογα με το activity level
               Text(
-                'Προτεινόμενος στόχος βημάτων για την μείωση του εργασιακού άγχους: ${_stepsGoal.round()}',
+                'Προτεινόμενος στόχος βημάτων για την υποστήριξη της καθημερινής κίνησης και ευεξίας: ${_stepsGoal.round()}',
                 style: const TextStyle(
                   fontWeight: FontWeight.w600,
                   color: Color.fromARGB(255, 25, 96, 25),

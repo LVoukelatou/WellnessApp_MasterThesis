@@ -4,7 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'navigationBar.dart';
 
 class Pss10FollowUpSsceen extends StatefulWidget {
-  const Pss10FollowUpSsceen({Key? key}) : super(key: key);
+  const Pss10FollowUpSsceen({super.key});
 
   @override
   State<Pss10FollowUpSsceen> createState() => _Pss10FollowUpSsceenState();
@@ -91,7 +91,7 @@ class _Pss10FollowUpSsceenState extends State<Pss10FollowUpSsceen> {
         );
       }
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -99,6 +99,7 @@ class _Pss10FollowUpSsceenState extends State<Pss10FollowUpSsceen> {
             ),
           ),
         );
+      }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }

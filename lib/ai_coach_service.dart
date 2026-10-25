@@ -7,12 +7,16 @@ class AiCoachService {
   Future<String> sendMessage(
     String message,
     List<Map<String, String>> history,
+    {
+    int? pssBaselineScore,
+    double? currentStressScore,
+    }
   ) async {
     try {
       final response = await http.post(
         Uri.parse('$baseUrl/ai_coach'),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'message': message, 'history': history}),
+        body: jsonEncode({'message': message, 'history': history, 'pss_baseline_score': pssBaselineScore, 'current_stress_score': currentStressScore}),
       );
 
       // Έλεγχος της απάντησης από τον server

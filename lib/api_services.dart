@@ -19,6 +19,7 @@ class ApiService {
     required double sleepTarget,
     required double hrTarget,
     required double hrvTarget,
+    int? pssBaselineScore,
   }) //σε {} για να μπορούμε να περάσουμε τα ορίσματα με όποια σειρά θέλουμε
   async {
     try {
@@ -38,6 +39,7 @@ class ApiService {
           "sleep_goal": sleepTarget,
           "hr_goal": hrTarget,
           "hrv_goal": hrvTarget,
+          "pss_baseline_score": pssBaselineScore,
         }),
       );
 

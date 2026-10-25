@@ -14,11 +14,12 @@ void main() async {
     options: DefaultFirebaseOptions
         .currentPlatform, // επιλέγουμε τις ρυθμίσεις ανάλογα με την πλατφόρμα που τρέχει η εφαρμογή
   );
-  //Ξεκινάμε την εφαρμογή με το HomeScreen ως αρχική οθόνη
+  
   runApp(
     MaterialApp(
       debugShowCheckedModeBanner: false,
       home: StreamBuilder<User?>(
+        //ελέγχουμε τις αλλαγές συνεχόμενα μέσω του stream authStateChanges() για να δούμε αν ο χρήστης είναι συνδεδεμένος ή οχι, χωρις refresh 
         stream: FirebaseAuth.instance.authStateChanges(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {

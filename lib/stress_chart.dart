@@ -4,7 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fl_chart/fl_chart.dart';
 
 class StressChart extends StatelessWidget {
-  const StressChart({Key? key}) : super(key: key);
+  const StressChart({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +41,7 @@ class StressChart extends StatelessWidget {
                     .orderBy(
                       'timestamp',
                       descending: false,
-                    ) //Χρονική σειρά από παλιότερα σε νεότερα
+                    )//Χρονική σειρά από παλιότερα σε νεότερα
                     .snapshots(),
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
@@ -76,9 +76,10 @@ class StressChart extends StatelessWidget {
                       ),
                     );
                   }
-                  final docs = snapshot
-                      .data!
-                      .docs; //επιλογή των εγγράφων από το snapshot
+                  final docs = snapshot.data!.docs.where((doc) {
+                    final data = doc.data() as Map<String, dynamic>;
+                    return data['is_autoSync'] != true;
+                  }).toList(); //επιλογή μονο των manual check-ins από το snapshot
                   List<FlSpot> spots = []; //Λίστα για τα σημεία του γραφήματος
                   for (int i = 0; i < docs.length; i++) {
                     final data =

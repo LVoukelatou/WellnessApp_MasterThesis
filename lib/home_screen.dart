@@ -31,6 +31,8 @@ class _HomeScreenState extends State<HomeScreen> {
   double? _actualHeartRate;
   double? _actualSleepHours;
 
+  int? _pssBaselineScore;
+
   // Μεταβλητές για την πρόβλεψη του επιπέδου στρες από το Flask API
   bool _isLoading = false;
   double _backendPredictedStress =
@@ -99,7 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final pssBaseline = data?['pss_baseline'] as Map<String, dynamic>?;
     final pssFollowup = data?['pss_followup'];
 
-    // δεν υπάρχει baseline ή το follow up έγινε ήδη
+    // σταματάμε στην περίπτωση που δεν υπάρχει καν το baseline ή το follow up έγινε ήδη
     if (pssBaseline == null || pssFollowup != null) {
       return;
     }
@@ -178,6 +180,8 @@ class _HomeScreenState extends State<HomeScreen> {
             .doc(FirebaseAuth.instance.currentUser!.uid)
             .get();
         final goals = (userDoc.data()?['goals'] as Map<String, dynamic>?) ?? {};
+        final pssBaseline = userDoc.data()?['pss_baseline'] as Map<String, dynamic>?;
+        _pssBaselineScore = (pssBaseline?['score'] as num?)?.toInt();
         final apiService = ApiService();
         final result = await apiService.predictStress(
           isMorning: _isMorning,
@@ -192,6 +196,7 @@ class _HomeScreenState extends State<HomeScreen> {
           sleepTarget: (goals['sleep_hours'] as num?)?.toDouble() ?? 8.0,
           hrTarget: (goals['heart_rate'] as num?)?.toDouble() ?? 70,
           hrvTarget: (goals['hrv'] as num?)?.toDouble() ?? 50,
+          pssBaselineScore: _pssBaselineScore,
         );
 
         setState(() {
@@ -334,11 +339,14 @@ class _HomeScreenState extends State<HomeScreen> {
   // Μέθοδος που ελέγχει αν ο χρήστης έχει κάνει check-in για την τρέχουσα περίοδο (πρωί ή απόγευμα)
   Future<void> _hasCompletedCurrentCheckIn() async {
     final now = DateTime.now();
-    final startOfDay = DateTime(
-      now.year,
-      now.month,
-      now.day,
-    ); // Ξεκινάμε από τις 00:00 της τρέχουσας ημέρας
+    DateTime startOfWorkDay;
+      if (now.hour < 5) {
+      // μέχρι και τις 5πμ θεωρούμε ότι ανήκει στην προηγούμενη εργάσιμη μέρα, οπότε παίρνουμε την ημερομηνία της προηγούμενης μέρας
+        final yesterday = now.subtract(const Duration(days: 1));
+        startOfWorkDay = DateTime(yesterday.year, yesterday.month, yesterday.day, 5);
+        } else {
+        startOfWorkDay = DateTime(now.year, now.month, now.day, 5);
+      }
 
     final querySnapshot = await FirebaseFirestore.instance
         .collection('users')
@@ -346,7 +354,7 @@ class _HomeScreenState extends State<HomeScreen> {
         .collection('check_ins')
         .where(
           'timestamp',
-          isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay),
+          isGreaterThanOrEqualTo: Timestamp.fromDate(startOfWorkDay),
         )
         .get();
 
@@ -377,7 +385,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final hour = DateTime.now().hour;
     if (hour >= 5 && hour < 14) {
       return 'Καλημέρα ☀️';
-    } else if (hour < 18) {
+    } else if (hour >= 14 && hour < 18) {
       return 'Καλό απόγευμα ☕';
     } else {
       return 'Ώρα για χαλάρωση🌙';
@@ -470,8 +478,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     // 1η ερώτηση ανάλογα με το αν είναι πρωί ή απόγευμα
                     Text(
                       _isMorning
-                          ? '1. Πώς νιώθεις ξεκινώντας τη μέρα σου;'
-                          : '1. Πώς νιώθεις τώρα που τελείωσε ο κύριος όγκος δουλειάς;',
+                          ? '1. Πώς νιώθεις καθώς ξεκινά η ημέρα σου;'
+                          : '1. Πώς νιώθεις μετά το κύριο μέρος της δουλειάς σου;',
                       style: const TextStyle(fontSize: 14),
                     ),
                     const SizedBox(height: 10),
@@ -479,21 +487,21 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         buildChoiceBox(
                           text: _isMorning
-                              ? 'Χαλαρά'
-                              : 'Ανακουφισμένα', //αν είναι πρωί, εμφανίζει το πρώτο κείμενο, αν είναι απόγευμα, εμφανίζει το δεύτερο
+                              ? 'Καλά'
+                              : 'Καλά', //αν είναι πρωί, εμφανίζει το πρώτο κείμενο, αν είναι απόγευμα, εμφανίζει το δεύτερο
                           value: 1,
                           groupValue: _vibeCheck1,
                           onChanged: (val) => _vibeCheck1 =
                               val, //παίρνει την τιμή του κουτιού και την αναθέτει στη μεταβλητή _vibeCheck1
                         ),
                         buildChoiceBox(
-                          text: _isMorning ? 'Πιεσμένα' : 'Στην τσίτα',
+                          text: _isMorning ? 'Ουδέτερα' : 'Ουδέτερα',
                           value: 2,
                           groupValue: _vibeCheck1,
                           onChanged: (val) => _vibeCheck1 = val,
                         ),
                         buildChoiceBox(
-                          text: _isMorning ? 'Αγχωμένα' : 'Είμαι πτώμα',
+                          text: _isMorning ? 'Δύσκολα' : 'Δύσκολα',
                           value: 3,
                           groupValue: _vibeCheck1,
                           onChanged: (val) => _vibeCheck1 = val,
@@ -507,27 +515,27 @@ class _HomeScreenState extends State<HomeScreen> {
                     // 2η ερώτηση ανάλογα με το αν είναι πρωί ή απόγευμα
                     Text(
                       _isMorning
-                          ? '2. Πόσο βαρύ είναι το σημερινό πρόγραμμα;'
-                          : '2. Νιώθεις σωματική ένταση (π.χ. αυχένα/μέση);',
+                          ? '2. Πόσο απαιτητικό αναμένεις να είναι το σημερινό πρόγραμμά σου;'
+                          : '2. Πόση σωματική ένταση νιώθεις αυτή τη στιγμή (π.χ. αυχένα/μέση);',
                       style: const TextStyle(fontSize: 14),
                     ),
                     const SizedBox(height: 10),
                     Row(
                       children: [
                         buildChoiceBox(
-                          text: _isMorning ? 'Ελαφρύ' : 'Καθόλου',
+                          text: _isMorning ? 'Λίγο απαιτητικό' : 'Καθόλου ή ελάχιστη',
                           value: 1,
                           groupValue: _vibeCheck2,
                           onChanged: (val) => _vibeCheck2 = val,
                         ),
                         buildChoiceBox(
-                          text: _isMorning ? 'Μέτριο' : 'Λιγάκι',
+                          text: _isMorning ? 'Μέτρια απαιτητικό' : 'Μέτρια',
                           value: 2,
                           groupValue: _vibeCheck2,
                           onChanged: (val) => _vibeCheck2 = val,
                         ),
                         buildChoiceBox(
-                          text: _isMorning ? 'Φουλ' : 'Αρκετά',
+                          text: _isMorning ? 'Πολύ απαιτητικό' : 'Έντονη',
                           value: 3,
                           groupValue: _vibeCheck2,
                           onChanged: (val) => _vibeCheck2 = val,
@@ -541,27 +549,27 @@ class _HomeScreenState extends State<HomeScreen> {
                     // 3η ερώτηση ανάλογα με το αν είναι πρωί ή απόγευμα
                     Text(
                       _isMorning
-                          ? '3. Πώς ξύπνησες;'
-                          : '3. Πόσο εύκολο σου είναι να αποσυνδεθείς τώρα;',
+                          ? '3. Πόσο ξεκούραστος/η και σε εγρήγορση νιώθεις μετά το ξύπνημα;'
+                          : '3. Πόσο εύκολο είναι τώρα να σταματήσεις να σκέφτεσαι τη δουλειά;',
                       style: const TextStyle(fontSize: 14),
                     ),
                     const SizedBox(height: 10),
                     Row(
                       children: [
                         buildChoiceBox(
-                          text: _isMorning ? 'Γεμάτος/η ενέργεια' : 'Εύκολο',
+                          text: _isMorning ? 'Ξεκούραστος/η' : 'Πολύ εύκολο',
                           value: 1,
                           groupValue: _vibeCheck3,
                           onChanged: (val) => _vibeCheck3 = val,
                         ),
                         buildChoiceBox(
-                          text: _isMorning ? 'Θέλω καφέ' : 'Το παλεύω',
+                          text: _isMorning ? 'Κάπως κουρασμένος/η' : 'Κάπως δύσκολο',
                           value: 2,
                           groupValue: _vibeCheck3,
                           onChanged: (val) => _vibeCheck3 = val,
                         ),
                         buildChoiceBox(
-                          text: _isMorning ? 'Εξαντλημένος/η' : 'Αδύνατον',
+                          text: _isMorning ? 'Πολύ κουρασμένος/η' : 'Πολύ δύσκολο',
                           value: 3,
                           groupValue: _vibeCheck3,
                           onChanged: (val) => _vibeCheck3 = val,
@@ -693,6 +701,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
               const SizedBox(height: 20), // Λίγο κενό
 
+              //widget που εμφανίζει το κύκλο του επιπέδου στρες με βάση την πρόβλεψη από το Flask API
               StressRing(stressScore: _backendPredictedStress),
 
               //const StressChart(),

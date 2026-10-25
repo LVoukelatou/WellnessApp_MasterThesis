@@ -23,12 +23,12 @@ class HealthService {
       await health
           .configure(); // ετοιμάσου να διαβάσεις δεδομένα από το Health Connect
       final status = await health
-          .getHealthConnectSdkStatus(); // είναι εγκατεστημένο το Health Connect στο κινητό; και αν ναι, είναι ενεργοποιημένο;
+          .getHealthConnectSdkStatus(); // για debug κοιτάμε εάν είναι εγκατεστημένο το Health Connect στο κινητό; και αν ναι, είναι ενεργοποιημένο;
       debugPrint("STATUS = $status");
 
       final granted = await health.requestAuthorization(
         types,
-      ); //εμφανίζεται το popup στον χρήστη
+      ); //εμφανίζεται το popup στον χρήστη, μπορεί να δώσει και σε ορισμένα μονο δεδομέα άδεια, απλά θα μείνουν null 
       debugPrint("GRANTED = $granted");
 
       if (!granted) {

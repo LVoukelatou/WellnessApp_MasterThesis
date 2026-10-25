@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'ai_coach_service.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class ChatMessage {
   final String text;
@@ -8,7 +10,7 @@ class ChatMessage {
 }
 
 class AiCoachScreen extends StatefulWidget {
-  const AiCoachScreen({Key? key}) : super(key: key);
+  const AiCoachScreen({super.key});
 
   @override
   State<AiCoachScreen> createState() => _AiCoachScreenState();
@@ -20,6 +22,55 @@ class _AiCoachScreenState extends State<AiCoachScreen> {
   final _scrollController = ScrollController();
   final List<ChatMessage> _messages = [];
   bool _isLoading = false;
+  int? _pssBaselineScore;
+  double? _currentStressScore;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadContextData();
+  }
+
+  Future<void> _loadContextData() async {
+    final uid = FirebaseAuth.instance.currentUser!.uid;
+
+    int? baselineScore;
+    double? latestScore;
+
+    // PSS-10 χρησιμοποιούμε το followup score αν υπάρχει, αλλιώς το baseline
+    try {
+      final userDoc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+      final pssBaseline = userDoc.data()?['pss_baseline'] as Map<String, dynamic>?;
+      final pssFollowup = userDoc.data()?['pss_followup'] as Map<String, dynamic>?;
+      baselineScore = (pssFollowup?['score'] as num?)?.toInt() ?? (pssBaseline?['score'] as num?)?.toInt();
+    } catch (e) {
+      debugPrint('Σφάλμα φόρτωσης PSS-10: $e');
+    }
+
+    // Τελευταίο χειροκίνητο check-in
+    try {
+      final latestCheckIn = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .collection('check_ins')
+          .where('is_autoSync', isEqualTo: false)
+          .orderBy('timestamp', descending: true)
+          .limit(1)
+          .get();
+      if (latestCheckIn.docs.isNotEmpty) {
+        latestScore = (latestCheckIn.docs.first.data()['stress_score'] as num?)?.toDouble();
+      }
+    } catch (e) {
+      debugPrint('Σφάλμα φόρτωσης check-in: $e'); 
+    }
+
+    if (mounted) {
+      setState(() {
+        _pssBaselineScore = baselineScore;
+        _currentStressScore = latestScore;
+      });
+    }
+  }
 
   final List<String> _quickReplies = [
     'Νιώθω αγχωμένη/ος σήμερα',
@@ -40,7 +91,7 @@ class _AiCoachScreenState extends State<AiCoachScreen> {
 
     // στέλνουμε το μήνυμα στο service και περιμένουμε την απάντηση
     try {
-      final reply = await _service.sendMessage(text, history);
+      final reply = await _service.sendMessage(text, history, pssBaselineScore: _pssBaselineScore, currentStressScore: _currentStressScore);
       setState(() {
         _messages.add(ChatMessage(text: reply, isUser: false));
       });
@@ -80,7 +131,7 @@ class _AiCoachScreenState extends State<AiCoachScreen> {
     List<Map<String, String>> history = [];
     for (final message in lastTenMessages) {
       history.add({
-        'role': message.isUser ? 'user' : 'assistant',
+        'role': message.isUser ? 'user' : 'assistant', //ελέγχουμε από ποιον στάλθηκε το μήνυμα
         'content': message.text,
       });
     }

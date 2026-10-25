@@ -1,3 +1,4 @@
+// ignore: file_names
 import 'package:flutter/material.dart';
 import 'home_screen.dart';
 import 'ai_coach_screen.dart';
@@ -6,7 +7,7 @@ import 'history_screen.dart';
 import 'profile_screen.dart';
 
 class Navigationbar extends StatefulWidget {
-  const Navigationbar({Key? key}) : super(key: key);
+  const Navigationbar({super.key});
 
   @override
   State<Navigationbar> createState() => _NavigationbarState();

@@ -3,7 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 class HistoryCalendar extends StatefulWidget {
-  const HistoryCalendar({Key? key}) : super(key: key);
+  const HistoryCalendar({super.key});
 
   @override
   State<HistoryCalendar> createState() => _HistoryCalendarState();
@@ -71,7 +71,7 @@ class _HistoryCalendarState extends State<HistoryCalendar> {
       }
 
       final date = timestamp.toDate();
-      final dayKey = '${date.year}-${date.month}-${date.day}';
+      final dayKey = '${date.year}-${date.month}-${date.day}'; //αφαιρώ την ώρα και φτιάχνω string για να είναι ίδια και να μπορούμε να τα ομαδοποιήσουμε
 
       if (isAuto) {
         if (autoScoresPerDay.containsKey(dayKey)) {
@@ -260,7 +260,7 @@ class _HistoryCalendarState extends State<HistoryCalendar> {
     return GridView.count(
       crossAxisCount: 7,
       shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
+      physics: const NeverScrollableScrollPhysics(), //γιατι ειναι ηδη μεσα σε scrollable Column
       children: dayCells,
     );
   }

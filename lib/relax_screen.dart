@@ -3,7 +3,7 @@ import 'breathing_exercise_screen.dart';
 import 'grounding_technique_screen.dart';
 
 class RelaxScreen extends StatelessWidget {
-  const RelaxScreen({Key? key}) : super(key: key);
+  const RelaxScreen({super.key});
 
   @override
   Widget build(BuildContext context) {

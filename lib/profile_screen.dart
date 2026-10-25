@@ -4,7 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({Key? key}) : super(key: key);
+  const ProfileScreen({super.key});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -26,7 +26,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   double _hrvGoal = 50;
 
   String get _userEmail =>
-      FirebaseAuth.instance.currentUser?.email ?? 'Άγνωστο email';
+      FirebaseAuth.instance.currentUser?.email ?? 'Άγνωστο email'; //αν μας επιστραφεί null εδώ, εμφανίζουμε "Άγνωστο email"
 
   Future<void> _ensureGoogleSignInInitialized() async {
     if (!_googleSignInInitialized) {
@@ -230,7 +230,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await user.delete();
   }
 
-  // Ζητάει από τον χρήστη να ξαναεπιβεβαιώσει την ταυτότητά του
+  // Ξανα επιβεβαιώνουμε την ταυτότητα του χρήστη πριν τη διαγραφή, ανάλογα με τον τρόπο σύνδεσης (Google ή email/password) 
   Future<bool> _reauthenticate() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return false;

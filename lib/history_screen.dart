@@ -3,7 +3,7 @@ import 'stress_chart.dart';
 import 'history_calendar.dart';
 
 class HistoryScreen extends StatelessWidget {
-  const HistoryScreen({Key? key}) : super(key: key);
+  const HistoryScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
