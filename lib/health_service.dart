@@ -8,6 +8,7 @@ class HealthService {
     List<HealthDataType> types = [
       HealthDataType.STEPS,
       HealthDataType.HEART_RATE,
+      HealthDataType.RESTING_HEART_RATE,
       HealthDataType.SLEEP_SESSION,
       HealthDataType.HEART_RATE_VARIABILITY_RMSSD,
     ];
@@ -16,6 +17,7 @@ class HealthService {
     int? steps;
     double? hrv;
     double? heartRate;
+    double? restingHeartRate;
     double? sleepHours;
 
     try {
@@ -38,6 +40,7 @@ class HealthService {
           'steps': null,
           'hrv': null,
           'heartRate': null,
+          'restingHeartRate': null,
           'sleepHours': null,
         };
       }
@@ -88,6 +91,23 @@ class HealthService {
         debugPrint("Σφάλμα ανάκτησης HR: $e");
       }
 
+      // Ανάκτηση Resting HR
+      try {
+        final restingHrData = await health.getHealthDataFromTypes(
+          startTime: endTime.subtract(const Duration(days: 2)), // 48ωρο στην περίπτωση που το smartwatch δεν έχει καταγράψει resting HR την προηγούμενη μέρα, να πάρουμε την πιο πρόσφατη τιμή
+          endTime: endTime,
+          types: [HealthDataType.RESTING_HEART_RATE],
+        );
+      if (restingHrData.isNotEmpty) {
+        restingHrData.sort((a, b) => a.dateTo.compareTo(b.dateTo)); // από την παλαιότερη στην πιο πρόσφατη
+        restingHeartRate =
+        (restingHrData.last.value as NumericHealthValue).numericValue.toDouble(); // η πιο πρόσφατη τιμή
+      }
+      debugPrint("RESTING HR = $restingHeartRate (εγγραφές: ${restingHrData.length})");
+      } catch (e) {
+        debugPrint("Σφάλμα ανάκτησης Resting HR: $e");
+      }
+
       // Ανάκτηση δεδομένων ύπνου
       try {
         final sleepData = await health.getHealthDataFromTypes(
@@ -115,6 +135,7 @@ class HealthService {
       'steps': steps,
       'hrv': hrv,
       'heartRate': heartRate,
+      'restingHeartRate': restingHeartRate,
       'sleepHours': sleepHours,
     };
   }

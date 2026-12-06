@@ -29,6 +29,7 @@ class _HomeScreenState extends State<HomeScreen> {
   int? _actualSteps; // nullable στην περίπτωση που δεν υπάρχουν δεδομένα
   double? _actualHRV;
   double? _actualHeartRate;
+  double? _actualRestingHeartRate;
   double? _actualSleepHours;
 
   int? _pssBaselineScore;
@@ -169,6 +170,7 @@ class _HomeScreenState extends State<HomeScreen> {
           _actualHRV = healthData['hrv'];
           _actualHeartRate = healthData['heartRate'];
           _actualSleepHours = healthData['sleepHours'];
+          _actualRestingHeartRate = healthData['restingHeartRate'];
         } else {
           _permissionsGranted = false;
         }
@@ -190,7 +192,7 @@ class _HomeScreenState extends State<HomeScreen> {
           vibeCheck3: 2,
           steps: _actualSteps,
           sleepHours: _actualSleepHours,
-          heartRate: _actualHeartRate,
+          heartRate: _actualRestingHeartRate, // χρησιμοποιούμε το resting heart rate
           hrv: _actualHRV,
           stepsTarget: (goals['steps'] as num?)?.toDouble() ?? 10000,
           sleepTarget: (goals['sleep_hours'] as num?)?.toDouble() ?? 8.0,
@@ -223,6 +225,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 'heart_rate': _actualHeartRate,
                 'sleep_hours': _actualSleepHours,
                 'hrv': _actualHRV,
+                'resting_heart_rate': _actualRestingHeartRate,
               },
               'stress_score': _backendPredictedStress,
               'insight': _backendInsight,
@@ -258,6 +261,8 @@ class _HomeScreenState extends State<HomeScreen> {
           .doc(FirebaseAuth.instance.currentUser!.uid)
           .get();
       final goals = (userDoc.data()?['goals'] as Map<String, dynamic>?) ?? {};
+      final pssBaseline = userDoc.data()?['pss_baseline'] as Map<String, dynamic>?;
+      final pssBaselineScore = (pssBaseline?['score'] as num?)?.toInt();
       final result = await apiService.predictStress(
         isMorning: _isMorning,
         vibeCheck1: _vibeCheck1,
@@ -265,12 +270,13 @@ class _HomeScreenState extends State<HomeScreen> {
         vibeCheck3: _vibeCheck3,
         steps: _actualSteps,
         sleepHours: _actualSleepHours,
-        heartRate: _actualHeartRate,
+        heartRate: _actualRestingHeartRate,
         hrv: _actualHRV,
         stepsTarget: (goals['steps'] as num?)?.toDouble() ?? 10000,
         sleepTarget: (goals['sleep_hours'] as num?)?.toDouble() ?? 8.0,
         hrTarget: (goals['heart_rate'] as num?)?.toDouble() ?? 70,
         hrvTarget: (goals['hrv'] as num?)?.toDouble() ?? 50,
+        pssBaselineScore: pssBaselineScore,
       );
 
       setState(() {
@@ -297,6 +303,7 @@ class _HomeScreenState extends State<HomeScreen> {
             'health_data': {
               'steps': _actualSteps,
               'heart_rate': _actualHeartRate,
+              'resting_heart_rate': _actualRestingHeartRate,
               'sleep_hours': _actualSleepHours,
               'hrv': _actualHRV,
             },
